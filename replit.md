@@ -1,27 +1,22 @@
-# Workspace
+# WHICH-AI
 
-## Overview
-
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A dark-mode, minimalist catalog of 200+ AI tools with a popular section, admin-managed announcement banner, public submission form, and 4-language UI (English, Russian, Turkish, Chinese).
 
 ## Stack
+- pnpm monorepo with React + Vite frontend (`artifacts/which-ai`) and Express API (`artifacts/api-server`).
+- PostgreSQL via Drizzle ORM (`lib/db`). Schema: `ais`, `announcements`, `submissions`.
+- API contract in `lib/api-spec/openapi.yaml`; client and zod types generated into `lib/api-client-react` and `lib/api-zod`.
+- Frontend uses i18n React context for EN/RU/TR/ZH and Tailwind for styling.
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+## Admin
+- Admin panel at `/admin`. Auth uses `x-admin-token` header (set in localStorage by the admin login form).
+- Server reads `ADMIN_TOKEN` env var and `requireAdmin` middleware enforces it on all `/admin/*` routes.
 
-## Key Commands
+## Data
+- Seeded with 241 well-known AI tools across 20 categories. 20 are pre-marked as "popular".
+- Logos use Google's favicon service: `https://www.google.com/s2/favicons?sz=128&domain={domain}`.
+- One default welcome announcement is pre-loaded in 4 languages.
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
-
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Endpoints
+Public: `GET /ais`, `/ais/popular`, `/ais/categories`, `/ais/stats`, `/announcements/active`, `POST /submissions`.
+Admin: `GET/POST/PATCH/DELETE /admin/announcements`, `GET/PATCH /admin/submissions`, `PATCH /admin/ais/:id/popular`.

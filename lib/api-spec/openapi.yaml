@@ -1,22 +1,23 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: WHICH-AI catalog API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: ais
+  - name: announcements
+  - name: submissions
+  - name: admin
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +25,363 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /ais:
+    get:
+      operationId: listAis
+      tags: [ais]
+      summary: List AIs
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: pricing
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Ai" }
+
+  /ais/popular:
+    get:
+      operationId: listPopularAis
+      tags: [ais]
+      summary: List popular AIs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Ai" }
+
+  /ais/categories:
+    get:
+      operationId: listCategories
+      tags: [ais]
+      summary: List categories with counts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CategoryCount" }
+
+  /ais/stats:
+    get:
+      operationId: getAiStats
+      tags: [ais]
+      summary: Catalog stats
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiStats" }
+
+  /announcements/active:
+    get:
+      operationId: listActiveAnnouncements
+      tags: [announcements]
+      summary: List active announcements
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Announcement" }
+
+  /submissions:
+    post:
+      operationId: createSubmission
+      tags: [submissions]
+      summary: Submit a new AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewSubmissionPayload" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /admin/announcements:
+    get:
+      operationId: adminListAnnouncements
+      tags: [admin]
+      summary: List all announcements (admin)
+      parameters:
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Announcement" }
+    post:
+      operationId: adminCreateAnnouncement
+      tags: [admin]
+      summary: Create announcement
+      parameters:
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAnnouncementBody" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Announcement" }
+
+  /admin/announcements/{id}:
+    patch:
+      operationId: adminUpdateAnnouncement
+      tags: [admin]
+      summary: Update announcement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAnnouncementBody" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Announcement" }
+    delete:
+      operationId: adminDeleteAnnouncement
+      tags: [admin]
+      summary: Delete announcement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /admin/submissions:
+    get:
+      operationId: adminListSubmissions
+      tags: [admin]
+      summary: List all submissions (admin)
+      parameters:
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Submission" }
+
+  /admin/submissions/{id}:
+    patch:
+      operationId: adminUpdateSubmission
+      tags: [admin]
+      summary: Update submission (approve/reject)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSubmissionBody" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Submission" }
+
+  /admin/ais/{id}/popular:
+    patch:
+      operationId: adminToggleAiPopular
+      tags: [admin]
+      summary: Toggle AI popular flag
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+        - in: header
+          name: x-admin-token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PopularTogglePayload" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ai" }
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    Ai:
+      type: object
+      required: [id, name, slug, websiteUrl, logoUrl, category, pricing, isPopular, descriptionEn, descriptionRu, descriptionTr, descriptionZh]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        slug: { type: string }
+        websiteUrl: { type: string }
+        logoUrl: { type: string }
+        category: { type: string }
+        pricing: { type: string, description: "free | freemium | paid" }
+        isPopular: { type: boolean }
+        descriptionEn: { type: string }
+        descriptionRu: { type: string }
+        descriptionTr: { type: string }
+        descriptionZh: { type: string }
+
+    CategoryCount:
+      type: object
+      required: [category, count]
+      properties:
+        category: { type: string }
+        count: { type: integer }
+
+    AiStats:
+      type: object
+      required: [totalAis, totalCategories, totalPopular, totalFree]
+      properties:
+        totalAis: { type: integer }
+        totalCategories: { type: integer }
+        totalPopular: { type: integer }
+        totalFree: { type: integer }
+
+    Announcement:
+      type: object
+      required: [id, messageEn, messageRu, messageTr, messageZh, isActive, createdAt]
+      properties:
+        id: { type: integer }
+        messageEn: { type: string }
+        messageRu: { type: string }
+        messageTr: { type: string }
+        messageZh: { type: string }
+        link: { type: string, nullable: true }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+
+    CreateAnnouncementBody:
+      type: object
+      required: [messageEn, messageRu, messageTr, messageZh]
+      properties:
+        messageEn: { type: string }
+        messageRu: { type: string }
+        messageTr: { type: string }
+        messageZh: { type: string }
+        link: { type: string, nullable: true }
+        isActive: { type: boolean }
+
+    UpdateAnnouncementBody:
+      type: object
+      properties:
+        messageEn: { type: string }
+        messageRu: { type: string }
+        messageTr: { type: string }
+        messageZh: { type: string }
+        link: { type: string, nullable: true }
+        isActive: { type: boolean }
+
+    Submission:
+      type: object
+      required: [id, name, websiteUrl, description, status, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        websiteUrl: { type: string }
+        description: { type: string }
+        category: { type: string, nullable: true }
+        submitterEmail: { type: string, nullable: true }
+        status: { type: string, description: "pending | approved | rejected" }
+        createdAt: { type: string, format: date-time }
+
+    NewSubmissionPayload:
+      type: object
+      required: [name, websiteUrl, description]
+      properties:
+        name: { type: string, minLength: 1 }
+        websiteUrl: { type: string, minLength: 1 }
+        description: { type: string, minLength: 1 }
+        category: { type: string }
+        submitterEmail: { type: string }
+
+    UpdateSubmissionBody:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, description: "pending | approved | rejected" }
+
+    PopularTogglePayload:
+      type: object
+      required: [isPopular]
+      properties:
+        isPopular: { type: boolean }

@@ -358,6 +358,15 @@ export async function customFetch<T = unknown>(
     }
   }
 
+  // Auto-inject x-admin-token for admin requests
+  const urlString = resolveUrl(input);
+  if (urlString.includes("/api/admin/") && typeof window !== "undefined") {
+    const adminToken = localStorage.getItem("x-admin-token");
+    if (adminToken && !headers.has("x-admin-token")) {
+      headers.set("x-admin-token", adminToken);
+    }
+  }
+
   const requestInfo = { method, url: resolveUrl(input) };
 
   const response = await fetch(input, { ...init, method, headers });
